@@ -182,7 +182,7 @@ async function edit(row,slot){
 async function poll(){
  let r=await get('status')
  if(!r.path)return
- busy=r.code===null;$('message').textContent=busy?r.msg.trim().split('\n').pop():r.code?r.msg:'已导出 '+r.path+'　'
+ busy=r.code===null;$('message').textContent=busy?'已收到 55 项定稿 · '+(r.msg.trim().split('\n').pop().startsWith('准备素材')?r.msg.trim().split('\n').pop():'正在制作，请勿重复提交'):r.code?r.msg:'已导出 '+r.path+'　'
  if(!busy&&!r.code){let a=document.createElement('a');a.href='output';a.textContent='播放成片';a.target='_blank';$('message').append(a)}
  if(busy)setTimeout(poll,2000);else{draw();if($('runCut'))$('runCut').disabled=!s.checked}
 }
@@ -360,7 +360,24 @@ function writePlans(){
  s.reduceMode=main.reduceMode;s.skipped=main.skipped;s.custom=projects.slice(1)
  s.template=true;s.checked=false;save()
 }
-function planText(){return [project.name,...project.sets.map((ids,i)=>partName(i)+'　'+ids.map(id=>db[id].name+' ['+(opt(id).range||db[id].range).join('–')+']').join(' '))].join('\n')}
+function planText(sets=project.sets){
+ const item=(id,n)=>{
+  const r=db[id],range=opt(id).range||r.range
+  return (n+1)+'. '+(r.code||id)+' '+r.name.split('/').pop()+' ['+(r.duration?range.join('–')+' 秒':'照片')+']'
+ }
+ return [project.name,...sets.map((ids,i)=>partName(i)+' '+ids.length+'/'+project.need[i]+'\n'+ids.map(item).join('\n'))].join('\n')
+}
+async function copyFinal(b,sets){
+ const body=planText(sets),title=b.textContent
+ try{
+  await navigator.clipboard.writeText(body)
+  b.textContent='已复制，请粘贴到对话'
+ }catch{
+  deskDownload('定稿清单.txt',body)
+  b.textContent='请发送下载的清单'
+ }
+ setTimeout(()=>b.textContent=title,3500)
+}
 function addExport(reducing=false){
  if(project.id!=='v13')return
  const bar=desk.querySelector('.deskBottom .line')
@@ -371,7 +388,7 @@ function addExport(reducing=false){
   $('settings').append($('looks'));$('progressArea').append($('message'))
   line.replaceChildren()
   dialog.showModal()
-  if(busy)return
+  if(busy){txt('small',line,'本机已收到出片任务，请勿重复提交。');return}
   let proposal
   if(auto){
    const status=txt('div',line,'正在本机挑选，保留已选项，跳过已排除项…')
@@ -413,6 +430,8 @@ function addExport(reducing=false){
    writePlans();renderPlan(true)
   }
   if(auto)button(line,'先看并微调',()=>{apply();dialog.close()})
+  button(line,'复制定稿清单',e=>copyFinal(e.currentTarget,proposal?[proposal.head,proposal.flash]:project.sets))
+  txt('small',line,'复制后粘贴给助手，或直接在本机出片。出片不会自动发消息到对话。')
   const label=txt('label',line,'');label.innerHTML='<input type="checkbox"> 已核对人物、合照位和末镜'
   s.checked=false
   let run=button(line,'用 ChatCut 出片',()=>{
@@ -513,7 +532,7 @@ function renderPlan(top=false){
   return '<div class="dc '+(ix>=0?'used':'')+'"><button data-peek="'+k+'" title="放大查看">'+cover(k)+'<span>'+(v.mode==='视频'||v.mode==='Live'?'▶　':'')+caption+'</span>'+(ix>=0?'<b>✓ '+(ix+1)+'</b>':'')+'</button><div><div><strong>'+cleanTitle(r.e.split(' / ').at(-1))+'</strong><small>'+r.m+' 月　'+esc(db[k].code||db[k].name.split('/').pop())+'</small></div><button data-pickfinal="'+k+'" '+(other?'disabled':'')+' class="'+(ix>=0?'selected':'')+'">'+(other?'已在'+partName(1-i):ix>=0?'移出':pendingSlot>=0?'换入':left?'＋ 选用':'替换')+'</button></div></div>'
  }).join('')
  let line=Array.from({length:quota},(_,j)=>'<button class="'+(pendingSlot===j?'focusSlot':'')+'" data-slotfinal="'+j+'" '+(!a[j]?'disabled':'')+'>'+(a[j]?cover(a[j]):'')+'<b>'+(j+1)+'</b></button>').join('')
- desk.innerHTML=deskTop('<button id="planList">‹ 换模板</button><b>'+esc(p.name)+'</b><div>'+tabs+'</div>'+(canReduce?flashModes(false):'')+'<small>'+(deskOK?'已选 '+count+' / '+total:'未能保存，请下载清单')+'</small>')+'<div class="pickArea"><div class="pickTitle"><div><small>02　 /　 '+esc(p.name)+'　 /　 '+partName(i)+'</small><h2>'+(pendingSlot>=0?'选一项替换第 '+(pendingSlot+1)+' 位':left?'还需选 '+left+' '+unit(i):partName(i)+'已选齐')+'</h2></div><div>'+(pendingSlot>=0?'<button id="cancelSlot">取消替换</button>':'')+'<select id="finalSource"  aria-label="素材范围"><option value="suggest">'+partName(i)+'初选</option><option value="all">全部可用素材</option></select><select id="finalMonth" aria-label="月份"><option value="0">全年</option>'+names.map((_,j)=>'<option value="'+(j+1)+'">'+(j+1)+' 月</option>').join('')+'</select><button id="onlyFinal" class="'+(reviewOnly?'on':'')+'">'+(reviewOnly?'返回候选':'只看已选')+'</button></div></div><p>'+(i?'优先留动作和运镜配合的片段。相似场景选一条，保留你标好的时间范围。':'给家人、朋友和自己都留些位置，照片和 Live 都可以。')+'　·　当前显示 '+source.length+' 项</p><div class="dcGrid">'+(cells||'<p>这里还没有素材，可切换筛选范围或回到候选。</p>')+'</div></div><div class="deskBottom"><div class="line"><strong>'+partName(i)+'　'+a.length+' / '+quota+'</strong><small id="deskMsg">'+(pendingSlot>=0?'拖动排序，或拖入候选替换':'拖动下方画面排序，拖入候选添加或替换')+'</small>'+(pendingSlot>=0?'<button data-nudge="-1" '+(!pendingSlot?'disabled':'')+'>← 前移</button><button data-nudge="1" '+(pendingSlot===a.length-1?'disabled':'')+'>后移 →</button><button id="removeSlot">移出</button>':'')+'<div class="grow"></div><button id="backupPool">备份初选库</button><button id="savePlan">下载清单</button>'+(count===total?(p.id==='v13'?'':'<button id="copyPlan">复制定稿清单</button>'):p.need[1-i]?'<button class="on" data-section="'+(1-i)+'">选'+partName(1-i)+' →</button>':'')+'</div><div id="finalLine">'+line+'</div></div>'
+ desk.innerHTML=deskTop('<button id="planList">‹ 换模板</button><b>'+esc(p.name)+'</b><div>'+tabs+'</div>'+(canReduce?flashModes(false):'')+'<small>'+(deskOK?'已选 '+count+' / '+total:'未能保存，请下载清单')+'</small>')+'<div class="pickArea"><div class="pickTitle"><div><small>02　 /　 '+esc(p.name)+'　 /　 '+partName(i)+'</small><h2>'+(pendingSlot>=0?'选一项替换第 '+(pendingSlot+1)+' 位':left?'还需选 '+left+' '+unit(i):partName(i)+'已选齐')+'</h2></div><div>'+(pendingSlot>=0?'<button id="cancelSlot">取消替换</button>':'')+'<select id="finalSource"  aria-label="素材范围"><option value="suggest">'+partName(i)+'初选</option><option value="all">全部可用素材</option></select><select id="finalMonth" aria-label="月份"><option value="0">全年</option>'+names.map((_,j)=>'<option value="'+(j+1)+'">'+(j+1)+' 月</option>').join('')+'</select><button id="onlyFinal" class="'+(reviewOnly?'on':'')+'">'+(reviewOnly?'返回候选':'只看已选')+'</button></div></div><p>'+(i?'优先留动作和运镜配合的片段。相似场景选一条，保留你标好的时间范围。':'给家人、朋友和自己都留些位置，照片和 Live 都可以。')+'　·　当前显示 '+source.length+' 项</p><div class="dcGrid">'+(cells||'<p>这里还没有素材，可切换筛选范围或回到候选。</p>')+'</div></div><div class="deskBottom"><div class="line"><strong>'+partName(i)+'　'+a.length+' / '+quota+'</strong><small id="deskMsg">'+(pendingSlot>=0?'拖动排序，或拖入候选替换':'拖动下方画面排序，拖入候选添加或替换')+'</small>'+(pendingSlot>=0?'<button data-nudge="-1" '+(!pendingSlot?'disabled':'')+'>← 前移</button><button data-nudge="1" '+(pendingSlot===a.length-1?'disabled':'')+'>后移 →</button><button id="removeSlot">移出</button>':'')+'<div class="grow"></div><button id="backupPool">备份初选库</button><button id="savePlan">下载清单</button>'+(count===total?'<button id="copyPlan">复制定稿清单</button>':p.need[1-i]?'<button class="on" data-section="'+(1-i)+'">选'+partName(1-i)+' →</button>':'')+'</div><div id="finalLine">'+line+'</div></div>'
  $('finalSource').value=filter;$('finalMonth').value=monthFilter
  $('finalSource').onchange=e=>{filter=e.target.value;reviewOnly=false;renderPlan(true)}
  $('finalMonth').onchange=e=>{monthFilter=+e.target.value;reviewOnly=false;renderPlan(true)}
@@ -562,7 +581,7 @@ desk.addEventListener('click',async e=>{
  if(b.id==='removeSlot'){toggleFinal(a[pendingSlot]);return}
  if(b.id==='onlyFinal'){reviewOnly=!reviewOnly;pendingSlot=-1;renderPlan(true);return}
  if(b.id==='backupPool')deskDownload('年映-' + years.join('–') + '-初选库.json',JSON.stringify({picks,projects},null,2))
- if(b.id==='copyPlan')navigator.clipboard.writeText(planText()).catch(()=>deskDownload('清单.txt',planText()))
+ if(b.id==='copyPlan')await copyFinal(b,project.sets)
  if(b.id==='savePlan')deskDownload(project.name+'-选片清单.txt',planText())
 })
 desk.onclose=()=>{desk.innerHTML='';project=null;draw()}
