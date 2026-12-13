@@ -4,6 +4,10 @@
 </style>
 <header class="bar"><b>年映　<small>年度选片</small></b><nav id="nav"></nav><small id="sync"></small></header>
 <main><small id="brief"></small><h1 id="title"></h1><div id="hint"></div>
+<div class="bar" style="margin-bottom:14px">
+<label>美颜 <select id="beauty"><option value="off">关闭</option><option value="close">单人近景 · 轻美颜</option><option value="manual">仅指定镜头</option></select></label>
+<label>色调 <select id="tone"><option value="original">原色</option><option value="clear">自然通透</option><option value="warm">暖阳</option><option value="cool">清冷</option></select></label>
+<small id="lookNote"></small></div>
 <div class="bar"><input id="query" placeholder="搜索文件或活动"><select id="category"></select><select id="filter"><option>全部素材</option><option>精选优先</option><option>视频</option><option>照片</option><option>已选</option><option>已排除</option></select><span id="mode"></span><span id="count"></span></div>
 <div id="grid"></div><button id="more">加载更多</button></main>
 <footer><div class="bar" id="tools"></div><div id="strip"></div><div id="message"></div></footer>
@@ -41,6 +45,7 @@ function mark(id,k){
  move(id,k)
 }
 function draw(){
+ $('lookNote').textContent='色调用于全片，出片时生效。'+(s.beauty==='off'?'':'美颜仅用于快闪，手动开启会处理该画面所有人。')
  let a=s[phase],need=target[phase]-a.length,ids=[...s.head,...s.flash],final=phase!=='pool',off=s.mode==='排除'
  let scroll=$('strip').scrollLeft
  for(let k of ['nav','mode','tools','strip','grid'])$(k).replaceChildren()
@@ -69,6 +74,14 @@ function draw(){
  button(bar,sel?'✓ 初选':'＋ 初选',()=>mark(id,'pool'),sel)
  for(let k of ['head','flash'])button(bar,labels[k],()=>mark(id,k),s[k].includes(id))
  button(bar,s.excluded.includes(id)?'恢复':'排除',()=>move(id,s.excluded.includes(id)?null:'excluded'))
+ }
+ if(slot&&phase==='flash'&&s.beauty!=='off'){
+  const field=document.createElement('select')
+  field.setAttribute('aria-label','镜头美颜')
+  for(let [value,name] of [['auto',s.beauty==='close'?'自动判断':'跟随默认 · 关'],['yes','美颜 · 全部人物'],['no','不美颜']])field.add(new Option(name,value))
+  field.value=pos.retouch||'auto'
+  field.onchange=()=>{s.edits[id]={...pos,retouch:field.value};change()}
+  bar.append(field)
  }
  $('grid').append(el)
  }
@@ -140,6 +153,14 @@ get('data').then(data=>{
  d=data;db=Object.fromEntries(d.rows.map(x=>[x.id,x]));s={head:[],pool:[],flash:[],excluded:[],edits:{},mode:'选择',...d.state}
  for(let k of ['pool','flash','head','excluded'])s[k]=s[k].filter(id=>db[id])
  s.checked=false
+ const defaults={beauty:d.brief.beauty||'off',tone:d.brief.tone||'original'}
+ if(JSON.stringify(s.briefLook)!==JSON.stringify(defaults)){
+  Object.assign(s,defaults);s.briefLook=defaults
+  for(let e of Object.values(s.edits))delete e.retouch
+ }
+ for(let key of ['tone','beauty']){
+  $(key).value=s[key];$(key).onchange=()=>{s[key]=$(key).value;change()}
+ }
  let b=d.brief;$('brief').textContent=[b.theme,'人物 '+b.people,'必留 '+b.must,'避开 '+b.avoid,'结尾 '+b.ending].join('　·　')
  for(let k of ['全部类别',...Object.keys(b.mix),'待分类'])$('category').add(new Option(k,k))
  for(let k of ['query','category','filter'])$(k).oninput=()=>{limit=60;draw()}

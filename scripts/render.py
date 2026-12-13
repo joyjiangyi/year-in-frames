@@ -20,6 +20,43 @@ def overlay(i):
  def val(v):return c.title(np.full((1440,1080,3),v,np.uint8),i)[:,150:930,0].astype(float)
  b=val(0);a=255-val(255)+b;l=np.clip(255*b/np.maximum(1,a),0,255)
  return np.dstack((l,l,l,a)).astype(np.uint8)
+def plan_look(dst,items,brief):
+ mode=brief.get('beauty','off')
+ tone=brief.get('tone','original')
+ result=dict(tone=tone,beauty=mode,shots={})
+ detector=None
+ if mode=='close':
+  if not hasattr(c.c,'CascadeClassifier'):raise RuntimeError('自动美颜需要 OpenCV 4，请安装 opencv-python-headless>=4.9,<5')
+  detector=c.c.CascadeClassifier(c.c.data.haarcascades+'haarcascade_frontalface_alt2.xml')
+  if detector.empty():raise RuntimeError('未安装 OpenCV 人脸检测模型，请选手动或关闭美颜')
+ for j,x in enumerate(items[11:],1):
+  key=f'clip{j:02d}'
+  choice=x.get('retouch','auto')
+  auto=mode=='close' and choice=='auto'
+  manual=mode!='off' and choice=='yes'
+  if not (auto or manual):continue
+  cap=VideoCapture(str(dst/(key+'.mp4')))
+  areas=[];levels=[];multiple=False
+  try:
+   while True:
+    ok,frame=cap.read()
+    if not ok:break
+    gray=c.c.cvtColor(c.c.resize(frame,(480,round(480*frame.shape[0]/frame.shape[1]))),c.c.COLOR_BGR2GRAY)
+    if manual:
+     levels.append(float(np.median(gray)));continue
+    faces=detector.detectMultiScale(gray,1.07,12,minSize=(38,38))
+    if len(faces)>1:
+     multiple=True;break
+    if len(faces)==1:
+     left,top,w,h=faces[0]
+     areas.append(w/480)
+     levels.append(float(np.median(gray[top:top+h,left:left+w])))
+  finally:cap.release()
+  if multiple or not levels or (auto and (len(areas)<2 or np.median(areas)<.22)):continue
+  result['shots'][key]=dict(source='manual' if manual else 'close',brightness=round(float(np.median(levels))))
+ (dst/'look.json').write_text(json.dumps(result,indent=2))
+ print('色调',tone,'轻美颜',len(result['shots']),'项',flush=True)
+
 def build(dst,items,brief):
  dst=Path(dst).resolve()
  def log(msg):print(msg,flush=True)
@@ -46,6 +83,7 @@ def build(dst,items,brief):
   if not out.stat().st_size:raise ValueError(path)
   if j==1:c.live=VideoCapture(str(out))
   else:manifest[k]=out.name
+ plan_look(dst,items,brief)
  log('合成照片云')
  c.head=list(range(10));c.ring=list(range(11,27));c.pics=c.ring+c.head[1:]+c.ring
  frames(dst/'intro.mp4',1080,342,c.front)

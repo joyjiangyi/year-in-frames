@@ -7,6 +7,12 @@ base=Path(__file__).resolve().parent
 src,config,work=[Path(x).resolve() for x in sys.argv[1:]]
 brief=json.loads(config.read_text(encoding='utf8'))
 if brief.get('confirmed') is not True or not all(brief.get(k) for k in ('theme','mix','people','must','avoid','ending','music')):sys.exit('请完成访谈并确认方向')
+def look(settings):
+ opts={k:settings.get(k,brief.get(k,default)) for k,default in [('beauty','off'),('tone','original')]}
+ if opts['beauty'] not in ('off','close','manual') or opts['tone'] not in ('original','clear','warm','cool'):
+  raise ValueError('美颜或色调选项无效')
+ return opts
+look(brief)
 mix=brief['mix']
 if min(mix.values())<0 or sum(mix.values())!=100:sys.exit('占比合计必须为 100')
 if not src.is_dir() or src==work or src in work.parents:sys.exit('请使用素材目录以外的独立工作目录')
@@ -65,12 +71,15 @@ job=None;folder=None
 def save(s,render):
  global job,folder
  if render and job and job.poll() is None:raise ValueError('正在出片')
+ prefs=look(s)
  ids=s['head']+s['flash']
  if len(set(ids))!=len(ids) or not set(ids)<=db.keys():raise ValueError('选片重复或原片变动')
  if render and (len(s['head'])!=10 or len(s['flash'])!=45 or s.get('checked')!=True):raise ValueError('需核对主角和顺序并选满 10 + 45')
  items=[]
  for i in ids:
   x=db[i].copy();opt=s['edits'].get(i,{})
+  x['retouch']=opt.get('retouch','auto')
+  if x['retouch'] not in ('auto','yes','no'):raise ValueError('美颜范围无效')
   a,b=opt.get('range',x['range'])
   if x['duration'] and not 0<=a<b<=x['duration']+.00001:raise ValueError('起止时间无效')
   for k in ('x','y'):
@@ -81,7 +90,7 @@ def save(s,render):
  write(state,s)
  if render:
   folder=work/('cut-'+str(time.time_ns()));folder.mkdir()
-  write(folder/'job.json',dict(items=items,brief=brief))
+  write(folder/'job.json',dict(items=items,brief={**brief,**prefs}))
   with open(folder/'run.log','w') as out:job=sp.Popen([sys.executable,base/'render.py',folder],stdout=out,stderr=out)
 class Handler(BaseHTTPRequestHandler):
  def log_message(self,*a):pass

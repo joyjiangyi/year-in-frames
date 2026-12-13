@@ -34,5 +34,7 @@
     "禁止公开"
   ],
   "captions": [],
-  "font": ""
+  "font": "",
+  "beauty": "off",
+  "tone": "original"
 }

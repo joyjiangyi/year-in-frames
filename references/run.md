@@ -13,11 +13,17 @@
 
 ```sh
 python3 -m venv "$WORK/venv"
-"$WORK/venv/bin/python" -m pip install numpy opencv-python-headless Pillow
+"$WORK/venv/bin/python" -m pip install numpy 'opencv-python-headless>=4.9,<5' Pillow
 "$WORK/venv/bin/python" scripts/start.py "$MEDIA" "$WORK/brief.json" "$WORK/session"
 ```
 
 WORK、MEDIA 由宿主设置为项目工作目录、原片目录的绝对路径。不要将虚拟环境放入分享包。打印的链接仅限本机当前会话，不转发。保持进程运行。关闭时先等导出结束，再停止此进程。
+
+## 画面偏好
+
+- brief.json 中 beauty 取 off（默认关闭）、close（自动单人近景）或 manual（仅指定）。tone 取 original（默认原色）、clear（自然通透）、warm（暖阳）或 cool（清冷）。续选以选片台保存的设置为准。
+- 自动模式先在本机用 OpenCV 筛查裁切后的快闪，再用 ChatCut inspect_item 复核人数。无法确认单人时跳过。检测不判断身份。卡片 retouch 为 auto、yes 或 no，关闭全局美颜时所有镜头都不美颜。
+- 出片后看 look.json 核对应用范围。美颜和调色可以在 ChatCut 工程中调整。自动模式需要可用的人像分析模型，首次使用可能需下载。
 
 ## 核对与恢复
 
@@ -25,3 +31,13 @@ WORK、MEDIA 由宿主设置为项目工作目录、原片目录的绝对路径�
 - 本地 state.json 保存选择，每次导出生成独立 cut- 目录。job.json 为定稿与区间，files.json 为合成清单，run.log 记录进度、工程及任务号，Year.mp4 是最终交付。工作目录含私人信息，禁止拿来分发。
 - 仅预览失败时检查编解码及文件读取。发现已创建工程或已提交任务时，先用日志中的工程号和任务号查 ChatCut 当前状态，不盲目重复创建。未提交且依赖已修复时可重开选片台继续。更换原片后重启扫描并重新核对。出片后保留工程使用的本地媒体。
 - 共享使用 SKILL.md、scripts、references 和 examples 的纯文本文件即可。切勿打包个人配置、缓存、成片或音乐。
+
+## 从同一张照片裁两张封面
+
+助手先查看方向正确的本地静帧，按原图像素确定两个框。手机原片有旋转标记时先按显示方向转正为 PNG。下例适用于 1920 × 1440 的原图，实际按人物位置调整。每组参数依次为宽、高、左边距、上边距，单位为像素。使用新的输出目录。
+
+```sh
+sh scripts/covers.sh "$WORK/still.png" "$WORK/covers" 1080:1440:420:0 1920:1080:0:180
+```
+
+检查 cover-3x4.png 和 cover-16x9.png。脚本仅裁切，不调用图像生成服务。用户已有定稿竖图时原样沿用，横图单独核对。若原有文字被裁掉，向用户说明。
