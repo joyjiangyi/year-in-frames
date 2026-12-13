@@ -33,6 +33,31 @@ if bind.exists() and bind.read_text()!=str(src):sys.exit('请更换工作目录'
 bind.write_text(str(src))
 def write(path,obj):
  tmp=path.with_suffix('.part');tmp.write_text(json.dumps(obj,ensure_ascii=False),encoding='utf8');tmp.replace(path)
+import re,datetime
+def calendar_info(p):
+ rel=p.relative_to(src)
+ match=re.search(r'(?<![0-9])((?:19|20)[0-9]{2})[-_.年 /]?(0?[1-9]|1[012])(?=[0-9]{2}|月|[^0-9]|$)',str(rel))
+ year=month=None
+ if match:year,month=map(int,match.groups())
+ if not year and p.suffix.lower() in ('.jpg','.jpeg','.png','.webp'):
+  try:
+   from PIL import Image
+   with Image.open(p) as img:
+    exif=img.getexif()
+    date=exif.get_ifd(34665).get(36867) or exif.get(306)
+    if date:year,month=map(int,date[:7].split(':'))
+  except Exception:pass
+ if not year and p.suffix.lower() in ('.mov','.mp4','.m4v','.mkv','.avi','.webm'):
+  try:
+   date=probe(p)['format']['tags']['creation_time']
+   year,month=map(int,date[:7].split('-'))
+  except Exception:pass
+ if not year or not 1<=month<=12:
+  dt=datetime.datetime.fromtimestamp(p.stat().st_mtime)
+  year,month=dt.year,dt.month
+ event=rel.parent.name if len(rel.parts)>1 else '日常'
+ if event.lower() in ('dji','iphone','camera','相机','手机') and len(rel.parts)>2:event=rel.parts[-3]
+ return dict(year=year,month=month,event=event)
 def scan(p):
  try:
   rel=str(p.relative_to(src));id=hashlib.sha256((rel+str(p.stat().st_mtime_ns)+str(p.stat().st_size)).encode()).hexdigest()[:16]
@@ -54,6 +79,8 @@ def scan(p):
      best=score;thumb.write_bytes(buf)
      x=dict(id=id,name=rel,duration=d,score=score,hash=''.join(map(str,(cv2.resize(g,(9,8))[:,1:]>cv2.resize(g,(9,8))[:,:8]).astype(int).flatten())),range=[max(0,t-1.4),min(d,t+1.4)])
    write(cache,x)
+  if not all(k in x for k in ("event","month","year")):
+   x.update(calendar_info(p));write(cache,x)
   x['cat']=next((k for k in mix if any(tag.lower() in (src.name+'/'+rel).lower() for tag in [k,*brief.get('keywords',{}).get(k,[])])),'待分类')
   return x
  except Exception as e:return dict(error=str(e),name=str(p))
@@ -116,6 +143,7 @@ class Handler(BaseHTTPRequestHandler):
   if r=='output' and job and job.poll()==0:return self.reply((folder/'Year.mp4').read_bytes(),'video/mp4')
   if not r or r.split('/')[-1] not in db:return self.send_error(404)
   id=r.split('/')[-1];x=db[id]
+  p=src/x['name']
   if r.startswith('still/') and x['duration']:
    try:
     t=float(r.split('/')[1]);assert math.isfinite(t) and 0<=t<=x['duration']

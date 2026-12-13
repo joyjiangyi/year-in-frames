@@ -1,7 +1,24 @@
 <!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>年映 · 年度选片</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f7f6ef;color:#232422;font:15px/1.5 system-ui;padding-bottom:212px}header,footer{background:#fffefa;z-index:1;padding:14px 4%;border-block:1px solid #dfdfda}header{position:sticky;top:0}footer{position:fixed;bottom:0;width:100%}main{margin:24px 4%}.bar,nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px}b{font-size:20px;margin-right:auto}h1{margin:8px 0;font-size:28px}button,select,input{font:inherit;background:white;color:inherit;padding:7px 12px;border-radius:20px;border:1px solid #dbdfe6;cursor:pointer}button:hover{border-color:#3046cc}.on{color:white;background:#3046cc}button:disabled{opacity:.45;cursor:default}small,#hint,#message{color:#525e74}#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(235px,100%),1fr));gap:24px 15px;margin:20px 0}.pic{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#ebeae5;border-radius:12px;cursor:pointer}.chosen{outline:3px solid #3046cc}article{min-width:0}article div:first-of-type{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:6px 0}article button,article select{padding:5px 9px;font-size:13px}#strip{display:flex;gap:9px;overflow:auto;padding:8px 2px}#strip button{border-radius:9px;padding:0;position:relative;flex:none;width:86px;height:64px;overflow:hidden;cursor:grab}#strip img{width:100%;height:100%;object-fit:cover}#strip span{position:absolute;bottom:0;left:0;background:#141414bb;color:white;padding:1px 5px;font-size:12px}dialog{border:0;border-radius:18px;width:min(940px,96vw)}dialog::backdrop{background:#111a}video{background:#111;width:100%;height:48vh}summary{cursor:pointer}#message{overflow-wrap:anywhere;max-height:60px;overflow:auto}#hint{margin-block:10px}label{font-size:13px}a{color:#3046cc}#grid .off{opacity:.55}
+[hidden]{display:none!important}:root{--blue:#2c40d3;--paper:#f8f6ef;--line:#e0ded6}body{background:var(--paper);color:#20211f;font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;padding-bottom:180px}header,footer{z-index:4;padding:12px 3.4%}header{background:var(--paper)}button.on{background:var(--blue)}#brand{font-size:20px;white-space:nowrap}#brand i{display:inline-block;vertical-align:middle;width:27px;height:19px;border:4px solid var(--blue);border-radius:5px;transform:rotate(-11deg);background:linear-gradient(90deg,white 45%,var(--blue) 45% 55%,white 55%);margin-right:9px}#brand small,#sync{font:600 12px monospace;color:#777568}
+#top{display:grid;grid-template-columns:1fr auto 1fr}#top>button{justify-self:end}#modes{background:#efede7;border:1px solid var(--line);padding:4px;border-radius:40px;gap:0}#modes button{font-weight:600;padding:10px 20px;border:0;border-radius:40px}#modes button:not(.on),#tabs button,#rail button{background:transparent;border:none}
+#album{display:grid;grid-template-columns:16% minmax(0,1fr);gap:3.2%;margin:22px 3.4%}#rail{border-right:1px solid var(--line);padding-right:10%;position:sticky;top:94px;height:calc(100vh - 210px);overflow:auto}#year{font:bold italic clamp(38px,5vw,80px)/1.12 Georgia,serif;letter-spacing:-3px;margin-bottom:10px}#year span{color:var(--blue)}#rail button,#rail select{display:block;text-align:left;width:100%;padding:6px 8px;border-radius:8px;font-size:14px;font-weight:600}#rail select{background:transparent;border:none;margin:12px 0}#rail button.on,#rail button:hover{background:#e7e9fd;color:var(--blue)}#rail small{display:block;margin:22px 8px 5px;color:#777568}
+#hero{border-radius:18px;background-size:cover;background-position:center 44%;padding:2.2vw 3vw;color:white;min-height:200px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}#hero small{font:600 12px monospace;color:white;letter-spacing:2px}#hero h1{font:600 clamp(35px,4.35vw,82px)/1.15 Georgia,"Songti SC",serif;margin:8px 0 0}#hero em{font:italic 24px Georgia,serif}#hero button{margin-top:18px;color:white;background:#ffffff28;border-color:#ffffff66}
+#tabs{margin:12px 0;gap:20px}#tabs button{font-size:15px;color:#73736d;font-weight:600;padding:8px 0;border-radius:0}#tabs button.on{color:var(--blue);box-shadow:0 2px var(--blue)}#summary{color:#777568;font-size:13px}#events h2{font-size:24px;margin:18px 0}#events section,#picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 18px}.event{background:none;border:0;text-align:left;padding:0;border-radius:12px}.event div{display:flex;gap:2px;aspect-ratio:1.65;overflow:hidden;border-radius:13px;margin-bottom:9px}.event img{height:100%;width:0;flex:1;object-fit:cover}.event img:first-child{flex:1.45}.event:hover div{outline:3px solid var(--blue)}.event strong{display:block}#picks{margin:20px 0}#picks article div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#picks .pic{object-fit:cover;aspect-ratio:1.6}#albumFoot{display:flex;gap:12px;align-items:center;white-space:nowrap}#reel{display:flex;gap:6px;overflow:auto;flex:1}#reel button{padding:0;border-radius:6px;overflow:hidden;flex:none;height:51px}#reel img{height:100%;width:77px;object-fit:cover}#viewers{display:flex;gap:12px;margin:18px auto;justify-content:center}#viewers section{flex:1;min-width:0;text-align:center}#viewers img,#viewers video{object-fit:contain;width:100%;height:48vh;background:#171815;border-radius:10px}#viewers select{max-width:100%}#screen{width:min(1180px,95vw)}
+@media(max-width:950px){#top{display:flex;flex-wrap:wrap;justify-content:space-between}#brand{display:none}#modes button{padding:8px;font-size:13px}#album{display:block}#rail{position:static;height:auto;border:none;display:flex;align-items:center;overflow:auto;padding:0;margin-bottom:12px}#rail button,#rail select{width:auto;white-space:nowrap}#year,#months,#rail small,#sync,#reel{display:none}#events section,#picks{grid-template-columns:repeat(2,minmax(0,1fr))}#albumFoot{flex-wrap:wrap;font-size:12px;gap:5px}#tabs{gap:11px}#hero{padding:22px}#albumFoot button{padding:6px}#viewers{gap:4px}#viewers video,#viewers img{height:33vh}}
 </style>
+<header id="top"><strong id="brand"><i></i>年映　 <small id="stamp"></small></strong><nav id="modes"><button class="on" id="travel">A　旅行画册</button><button id="duo">B　双屏对比</button><button id="roll">C　成片预排</button></nav><button class="on" id="plan">模板定稿 →</button></header>
+<div id="album"><aside id="rail"><div id="year"></div><select id="period" aria-label="浏览月份"></select><div id="months"></div><small>我的选择</small><div id="links"></div></aside>
+<section><div id="hero"></div><nav id="tabs"></nav><div id="searchBar" class="bar" hidden><input type="search" id="search" placeholder="搜事件、文件名"><select id="kind"></select></div><div id="summary"></div><div id="events"></div><div id="picks"></div><button id="expand" hidden>加载更多</button></section></div>
+<footer id="albumFoot"><strong id="stats"></strong><div id="reel"></div><small id="albumSync"></small><button id="copy">复制清单</button><button id="download">下载</button><button class="on" id="quick">预排已选 →</button></footer>
+<dialog id="templates" style="max-width:560px;padding:28px"><div class="bar"><b>选择模板</b><button onclick="$('templates').close()">关闭 ×</button></div>
+<h1>愿与愁</h1><p>约 24 秒 · 竖屏 3∶4 · 共 55 项</p><p id="progress"></p>
+<p>片头最后一格适合单人照。快闪的第一格用合照收尾，最后一格留给片尾。</p>
+<div class="bar"><button id="library">整理初选库</button><button class="on" id="apply">选用模板 →</button></div></dialog>
+<dialog id="screen"><div class="bar"><b id="caption"></b><button id="dismiss">关闭 ×</button></div><div id="viewers"></div><div class="bar" id="actions"></div></dialog>
+<div id="desk" hidden>
+
 <header class="bar"><b>年映　<small>年度选片</small></b><nav id="nav"></nav><small id="sync"></small></header>
 <main><small id="brief"></small><h1 id="title"></h1><div id="hint"></div>
 <div class="bar" style="margin-bottom:14px">
@@ -11,44 +28,55 @@
 <div class="bar"><input id="query" placeholder="搜索文件或活动"><select id="category"></select><select id="filter"><option>全部素材</option><option>精选优先</option><option>视频</option><option>照片</option><option>已选</option><option>已排除</option></select><span id="mode"></span><span id="count"></span></div>
 <div id="grid"></div><button id="more">加载更多</button></main>
 <footer><div class="bar" id="tools"></div><div id="strip"></div><div id="message"></div></footer>
-<dialog id="dlg"><div class="bar"><b id="name"></b><button onclick="$('dlg').close()">关闭 ×</button></div><video controls muted playsinline id="movie"></video><div class="bar" id="edit"></div><p id="range"></p><div class="bar"><label>水平取景<input type="range" id="x"></label><label>垂直取景<input type="range" id="y"></label><button id="preview">试看</button><button class="on" id="ok">确认选段</button></div></dialog>
+</div><dialog id="dlg"><div class="bar"><b id="name"></b><button onclick="$('dlg').close()">关闭 ×</button></div><video controls muted playsinline id="movie"></video><div class="bar" id="edit"></div><p id="range"></p><div class="bar"><label>水平取景<input type="range" id="x"></label><label>垂直取景<input type="range" id="y"></label><button id="preview">试看</button><button class="on" id="ok">确认选段</button></div></dialog>
 <script>
 const $=id=>document.getElementById(id), get=async r=>(await fetch(r)).json(),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-let s,d,db,phase='pool',limit=60,active,drag,busy=false,queue=Promise.resolve()
+let s,d,db,phase='album',limit=60,active,drag,busy=false,queue=Promise.resolve()
 const labels={pool:'初选库',head:'片头',flash:'合照与快闪'},target={head:10,flash:45},opt=id=>s.edits[id]||{},cat=id=>opt(id).cat||db[id].cat
 function thumb(id){let r=opt(id).range;return r&&db[id].duration?'still/'+((r[0]+r[1])/2)+'/'+id:'thumb/'+id}
 function button(parent,text,fn,on=false,disabled=false){
  let b=document.createElement('button');b.textContent=text;b.onclick=fn;b.className=on?'on':'';b.disabled=disabled;parent.append(b);return b
 }
 function save(render=false){
- let body=JSON.stringify(s);$('sync').textContent='保存中'
+ let body=JSON.stringify(s);$('albumSync').textContent=$('sync').textContent='保存中'
  return queue=queue.then(async()=>{
  let r=await fetch(render?'render':'save',{method:'POST',body})
  if(!r.ok)throw Error(await r.json())
- $('sync').textContent='已保存'
+ $('albumSync').textContent=$('sync').textContent='已保存'
  if(render)poll()
- }).catch(e=>{$('sync').textContent='保存失败';$('message').textContent=e.message;busy=false;draw()})
+ }).catch(e=>{$('albumSync').textContent=$('sync').textContent='保存失败';$('message').textContent=e.message;busy=false;draw()})
 }
 function change(){s.checked=false;active=null;draw();save()}
-function go(k){phase=k;active=null;limit=60;$('query').value='';$('filter').selectedIndex=0;$('category').selectedIndex=0;draw()}
+function go(k){window.scrollTo(0,0);phase=k;active=null;limit=60;$('query').value='';$('filter').selectedIndex=0;$('category').selectedIndex=0;draw()}
 function move(id,k){
+ if(k==='head'&&!s.candidates.includes(id))s.candidates.push(id)
+ if(k!=='head'&&k!=='pool')s.candidates=s.candidates.filter(x=>x!==id)
  for(let a of ['head','flash','pool','excluded'])s[a]=s[a].filter(x=>x!==id)
  if(k)s[k].push(id)
  if(target[k])s.pool.push(id)
  change()
 }
+function syncPicks(){
+ const used=new Set(s.flash)
+ s.candidates=[...new Set([...s.head,...s.candidates])].filter(id=>!used.has(id)&&s.pool.includes(id))
+}
 function mark(id,k){
  if(s[k].includes(id)){move(id,k==='pool'?null:'pool');return}
  if(target[k]&&s[k].length>=target[k]&&s.mode!=='排除'){
- if(active&&!s[k].includes(id)&&s[k].includes(active)){s[k][s[k].indexOf(active)]=id;change();return}
+ if(active&&!s[k].includes(id)&&s[k].includes(active)){s[k][s[k].indexOf(active)]=id;syncPicks();change();return}
  $('message').textContent='请先点下方要替换的画面，或切换排除模式';return}
  move(id,k)
 }
 function draw(){
+ let inAlbum=phase==='album'
+ for(let id of ['top','album','albumFoot'])$(id).hidden=!inAlbum
+ $('desk').hidden=inAlbum
+ if(inAlbum){albumDraw();return}
  $('lookNote').textContent='色调用于全片，出片时生效。'+(s.beauty==='off'?'':'美颜仅用于快闪，手动开启会处理该画面所有人。')
  let a=s[phase],need=target[phase]-a.length,ids=[...s.head,...s.flash],final=phase!=='pool',off=s.mode==='排除'
  let scroll=$('strip').scrollLeft
  for(let k of ['nav','mode','tools','strip','grid'])$(k).replaceChildren()
+ button($('nav'),'← 旅行画册',()=>browse(''))
  for(let k in labels)if(k==='pool'||s.template)button($('nav'),labels[k]+' '+s[k].length+(target[k]?'/'+target[k]:''),()=>go(k),phase===k)
  $('title').textContent=final?'愿与愁　'+(need>0?'还需选 '+need+' 项':need<0?'还需移出 '+(-need)+' 项':'数量已达标'):'这一年，想留下什么？'
  let mix=d.brief.mix,keys=Object.keys(mix),quota=keys.map(k=>mix[k]*.55),nums=quota.map(Math.floor)
@@ -56,9 +84,15 @@ function draw(){
  $('hint').textContent='定稿 / 建议　'+keys.map((k,i)=>k+' '+ids.filter(id=>cat(id)===k).length+'/'+nums[i]).join('　')+'　待分类 '+ids.filter(id=>cat(id)==='待分类').length+'　·　比例可调整，人物请逐项核对'
  if(final){
  for(let m of ['选择','排除'])button($('mode'),m+'模式',()=>{s.mode=m;change()},s.mode===m)
- if(off)button($('mode'),'全选本组候选',()=>{s[phase]=Array.from(new Set([...a,...s.pool.filter(id=>!ids.includes(id))]));change()})
+ if(off)button($('mode'),'全选本组候选',()=>{s[phase]=Array.from(new Set([...a,...list.map(r=>r.id).filter(id=>!ids.includes(id))]));syncPicks();change()})
  }
- let list=d.rows.filter(x=>!final||s.pool.includes(x.id)&&!s[phase==='head'?'flash':'head'].includes(x.id)).filter(x=>x.name.toLowerCase().includes($('query').value.toLowerCase())&&(!$('category').selectedIndex||cat(x.id)===$('category').value)&&[!s.excluded.includes(x.id),!x.similar&&!s.excluded.includes(x.id),x.duration&&!s.excluded.includes(x.id),!x.duration&&!s.excluded.includes(x.id),a.includes(x.id),s.excluded.includes(x.id)][$('filter').selectedIndex])
+ if(final){
+ const counts=phase==='head'?s.candidates.length:s.pool.length-s.candidates.length
+ button($('mode'),(phase==='head'?'开头候选':'快闪初选')+' '+counts,()=>{s.scoped=true;draw()},s.scoped)
+ button($('mode'),'全部初选',()=>{s.scoped=false;draw()},!s.scoped)
+ }
+ const members=new Set(s.pool),others=new Set(phase==='head'?s.flash:s.head),scope=new Set(s.candidates)
+ let list=d.rows.filter(x=>!final||members.has(x.id)&&!others.has(x.id)&&(!s.scoped||a.includes(x.id)||scope.has(x.id)===(phase==='head'))).filter(x=>x.name.toLowerCase().includes($('query').value.toLowerCase())&&(!$('category').selectedIndex||cat(x.id)===$('category').value)&&[!s.excluded.includes(x.id),!x.similar&&!s.excluded.includes(x.id),x.duration&&!s.excluded.includes(x.id),!x.duration&&!s.excluded.includes(x.id),a.includes(x.id),s.excluded.includes(x.id)][$('filter').selectedIndex])
  $('count').textContent=list.length+' 项';$('more').hidden=list.length<=limit
  for(let row of list.slice(0,limit)){
  let id=row.id,el=document.createElement('article'),sel=a.includes(id),vid=row.duration>0,r=opt(id).range||row.range
@@ -100,7 +134,7 @@ function draw(){
  $('message').textContent='已按类别、清晰度和相似度补选。缺少的类别请手动归类或补充。'
  })
  button(bar,'全部加入初选',()=>{s.pool=Array.from(new Set([...s.pool,...d.rows.map(r=>r.id).filter(id=>!s.excluded.includes(id))]));change()})
- button(bar,'使用《愿与愁》 · 10 张片头 + 1 张合照 + 44 项快闪',()=>{s.template=true;go('head');save()},true)
+ button(bar,'使用《愿与愁》 · 10 张片头 + 1 张合照 + 44 项快闪',()=>{s.template=true;s.scoped=true;go('head');save()},true)
  }else{
  bar.append(phase==='flash'?'第 1 格放收尾合照，最后一格放片尾。':'第 10 格在右下角，建议放单人照。')
  bar.append('拖拽排序，点选后可替换。')
@@ -149,9 +183,163 @@ async function poll(){
  if(!busy&&!r.code){let a=document.createElement('a');a.href='output';a.textContent='播放成片';a.target='_blank';$('message').append(a)}
  if(busy)setTimeout(poll,2000);else draw()
 }
+const months='January February March April May June July August September October November December'.split(' ')
+let period='',eventName='',tab='全年相册',pageSize=60,comp=[],visible=[],years=[],coverId
+function txt(tag,parent,value){let n=document.createElement(tag);n.textContent=value;parent.append(n);return n}
+function picture(parent,id){let im=new Image();im.loading='lazy';im.src=thumb(id);im.alt=db[id].name;parent.append(im);return im}
+const dateKey=r=>r.year+'-'+String(r.month).padStart(2,'0'),pretty=k=>(years.length>1?k.slice(0,4)+' 年 ':'')+Number(k.slice(-2))+' 月'
+function initAlbum(){
+ for(let r of d.rows){r.year??=new Date().getFullYear();r.month??=new Date().getMonth()+1;r.event??=cat(r.id)}
+ years=[...new Set(d.rows.map(r=>r.year))].sort()
+ let year=years.length===1?years[0]:years[0]+'–'+years.at(-1)
+ $('stamp').textContent='/ '+year;$('year').textContent=years[0];txt('span',$('year'),'.')
+ coverId=d.rows.find(r=>r.id===s.cover)?.id||d.rows.find(r=>!s.excluded.includes(r.id)&&s.pool.includes(r.id))?.id||d.rows[0].id
+ $('period').add(new Option('全年相册',''))
+ for(let k of [...new Set(d.rows.map(dateKey))].sort()){
+  let name=pretty(k)+'　/　'+months[Number(k.slice(-2))-1]
+  $('period').add(new Option(name,k))
+  button($('months'),name,()=>browse(k))
+ }
+ $('period').onchange=e=>browse(e.target.value)
+ $('travel').onclick=()=>browse('')
+ $('plan').onclick=()=>{
+  if(s.template){go('head');return}
+  $('progress').textContent='开头候选 '+s.candidates.length+' 项，选 10 项。快闪初选 '+(s.pool.length-s.candidates.length)+' 项，选 45 项。'
+  $('templates').showModal()
+ }
+ $('library').onclick=()=>{$('templates').close();go('pool')}
+ $('apply').onclick=()=>{$('templates').close();s.template=true;s.scoped=true;go('head');save()}
+ $('duo').onclick=()=>compare()
+ $('roll').onclick=$('quick').onclick=()=>preview()
+ $('dismiss').onclick=()=>$('screen').close()
+ $('screen').onclose=()=>{$('viewers').replaceChildren();$('actions').replaceChildren()}
+ for(let k of ['全部类别',...Object.keys(d.brief.mix),'待分类'])$('kind').add(new Option(k,k))
+ for(let k of ['search','kind'])$(k).oninput=()=>{pageSize=60;albumDraw()}
+ $('expand').onclick=()=>{pageSize+=60;albumDraw()}
+ const dump=()=>JSON.stringify(s.pool.map(id=>({name:db[id].name,group:s.head.includes(id)?'开头':s.flash.includes(id)?'快闪':'初选',range:opt(id).range||db[id].range})),null,2)
+ $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(dump());$('albumSync').textContent='清单已复制'}catch{$('albumSync').textContent='请点下载'}}
+ $('download').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dump()],{type:'application/json'}));a.download='年映-初选.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+}
+function browse(k,t='全年相册',event=''){
+ period=k;eventName=event;tab=t;pageSize=60
+ $('search').value='';$('kind').selectedIndex=0;$('searchBar').hidden=true;go('album');window.scrollTo(0,0)
+}
+function albumDraw(){
+ const pool=new Set(s.pool),head=new Set(s.candidates),excluded=new Set(s.excluded)
+ const first=s.pool.filter(id=>head.has(id)),rest=s.pool.filter(id=>!head.has(id))
+ const home=tab==='全年相册',query=$('search').value.toLowerCase()
+ $('period').value=period
+ Array.from($('months').children).forEach((n,i)=>n.classList.toggle('on',$('period').options[i+1].value===period))
+ for(let k of ['links','hero','tabs','events','picks','reel'])$(k).replaceChildren()
+ button($('links'),'开头候选  '+first.length,()=>browse('','开头候选'),tab==='开头候选')
+ button($('links'),'模板定稿　→',()=>$('plan').click())
+ button($('links'),'我的已选  '+s.pool.length,()=>browse('','我的已选'),tab==='我的已选')
+ button($('links'),'已排除  '+s.excluded.length,()=>browse('','已排除'),tab==='已排除')
+ let rows=d.rows.filter(r=>(!period||dateKey(r)===period)&&(!eventName||r.event===eventName)&&
+   (tab==='已排除'?excluded.has(r.id):!excluded.has(r.id))&&
+   (tab!=='我的已选'||pool.has(r.id))&&(tab!=='开头候选'||head.has(r.id))&&
+   (tab!=='视频'||r.duration)&&(tab!=='照片与 Live'||!r.duration)&&(tab!=='推荐'||!r.similar)&&
+   (!$('kind').selectedIndex||cat(r.id)===$('kind').value)&&(!query||(r.name+' '+r.event).toLowerCase().includes(query)))
+ visible=rows.map(r=>r.id)
+ let hero=$('hero');hero.hidden=!home
+ if(home){
+  let key=period?rows[0]?.id:!excluded.has(coverId)?coverId:rows[0]?.id
+  hero.style.backgroundImage='linear-gradient(90deg,#111633b5,transparent 93%)'+(key?',url("'+thumb(key)+'")':'')
+  hero.style.backgroundColor='#424a71'
+  let y=period?period.slice(0,4):years.length===1?years[0]:years[0]+'–'+years.at(-1)
+  txt('small',hero,'YEAR IN REVIEW　 /　 '+y);txt('h1',hero,period?pretty(period):'我的 '+y)
+  txt('em',hero,period?months[Number(period.slice(-2))-1]+', '+y+'.':'A year in pictures.')
+  if(rows.length)button(hero,period?'浏览本月　↗':'浏览全年素材　↗',()=>browse(period,'全部'))
+ }
+ for(let t of ['全年相册','全部','推荐','照片与 Live','视频'])button($('tabs'),t,()=>browse(period,t,t==='全年相册'?'':eventName),tab===t)
+ button($('tabs'),'筛选 ＋',()=>{$('searchBar').hidden=!$('searchBar').hidden;if(!$('searchBar').hidden)$('search').focus()})
+ if(eventName)button($('tabs'),'← 返回分组',()=>browse(period))
+ let summary=$('summary');summary.textContent=(eventName||tab)+'　'+rows.length+' 项'
+ $('expand').hidden=home||rows.length<=pageSize
+ if(!rows.length)txt('p',$('events'),'当前没有匹配的素材')
+ if(home){
+  let groups=new Map()
+  for(let r of rows){let k=dateKey(r);if(!groups.has(k))groups.set(k,new Map());let g=groups.get(k);if(!g.has(r.event))g.set(r.event,[]);g.get(r.event).push(r)}
+  let total=0
+  for(let k of [...groups.keys()].sort()){
+   txt('h2',$('events'),pretty(k));let section=txt('section',$('events'),'')
+   for(let [name,group] of groups.get(k)){
+    total++;let card=button(section,'',()=>browse(k,'全部',name));card.className='event'
+    let wall=txt('div',card,'');for(let r of group.slice(0,3))picture(wall,r.id)
+    txt('strong',card,name);let n=group.filter(x=>x.duration).length;txt('small',card,(group.length-n)+' 张照片 · '+n+' 条视频　↗')
+   }
+  }
+  summary.textContent=total+' 组　 /　 '+rows.length+' 项　　选一组开始，或点「全部」查看每一项。'
+ }else for(let r of rows.slice(0,pageSize)){
+  let id=r.id,el=txt('article',$('picks'),''),img=picture(el,id)
+  img.className='pic'+(pool.has(id)?' chosen':'');img.onclick=()=>edit(r)
+  txt('div',el,r.name).title=r.name;let range=opt(id).range||r.range
+  txt('small',el,r.duration?'▶ '+range.map(x=>x.toFixed(2)).join(' – ')+' 秒':'照片')
+  let bar=txt('div',el,'');bar.className='bar'
+  for(let [k,label] of [['head','开头'],['flash','快闪'],['excluded',excluded.has(id)?'恢复':'排除']]){
+   let on=k==='head'?head.has(id):k==='flash'?pool.has(id)&&!head.has(id):excluded.has(id)
+   button(bar,(on&&k!=='excluded'?'✓ ':'')+label,()=>choose(id,on?null:k),on)
+  }
+  button(bar,comp.includes(id)?'已暂存':'对比',()=>{comp=comp.includes(id)?comp.filter(x=>x!==id):[...comp,id].slice(-2);if(comp.length===2)compare();albumDraw()},comp.includes(id))
+  button(bar,'设为头图',()=>{s.cover=coverId=id;save();browse('')})
+ }
+ $('stats').textContent='开头 '+first.length+'　快闪 '+rest.length
+ for(let id of [...first,...rest].slice(0,100))picture(button($('reel'),'',()=>edit(db[id])),id)
+}
+function choose(id,k){
+ s.candidates=s.candidates.filter(x=>x!==id)
+ if(k==='head')s.candidates.push(id)
+ for(let name of ['head','flash'])if(k!==name)s[name]=s[name].filter(x=>x!==id)
+ s.excluded=s.excluded.filter(x=>x!==id);s.pool=s.pool.filter(x=>x!==id)
+ if(k==='excluded')s.excluded.push(id);else if(k)s.pool.push(id)
+ change()
+}
+function showMedia(parent,id){
+ let r=db[id],range=opt(id).range||r.range
+ if(!r.duration)return picture(parent,id)
+ let v=txt('video',parent,'');v.controls=v.muted=v.playsInline=true;v.poster=thumb(id)
+ get('times/'+id).then(()=>{if(!v.isConnected)return;v.dataset.start=range[0];v.onloadedmetadata=()=>{v.currentTime=range[0];v.play().catch(()=>{})};v.ontimeupdate=()=>{if(v.currentTime>=range[1])v.currentTime=range[0]};v.src='video/'+id}).catch(()=>{if(v.isConnected)txt('small',parent,'无法载入视频，请检查原片')})
+ return v
+}
+function compare(){
+ const ids=[...new Set([...comp,...visible,...s.pool,...d.rows.map(r=>r.id)])]
+ let w=$('screen');if(!w.open)w.showModal()
+ $('caption').textContent='双屏对比';$('viewers').replaceChildren();$('actions').replaceChildren()
+ comp=ids.slice(0,2)
+ comp.forEach((id,i)=>{
+  let panel=txt('section',$('viewers'),''),field=txt('select',panel,'')
+  for(let x of ids)field.add(new Option(db[x].name,x))
+  field.value=id;field.onchange=()=>{if(field.value===id)return;if(comp.includes(field.value))comp.reverse();else comp[i]=field.value;compare()}
+  showMedia(panel,id)
+  for(let [k,label] of [['head','开头'],['flash','快闪'],['excluded','排除']])button(panel,label,()=>{choose(id,k);compare()},k==='head'?s.candidates.includes(id):k==='flash'?s.pool.includes(id)&&!s.candidates.includes(id):s.excluded.includes(id))
+ })
+ button($('actions'),'同步播放',()=>{for(let v of $('viewers').querySelectorAll('video')){if(v.readyState){v.currentTime=Number(v.dataset.start);v.play().catch(()=>{})}}})
+ button($('actions'),'清空对比',()=>{comp=[];w.close();draw()})
+}
+function preview(){
+ let ids=s.head.length===10&&s.flash.length===45?[...s.head,...s.flash]:[...new Set([...s.head,...s.candidates,...s.flash,...s.pool])].filter(id=>s.pool.includes(id)),i=0,timer
+ let w=$('screen');w.showModal();w.onclose=()=>{clearTimeout(timer);$('viewers').replaceChildren();$('actions').replaceChildren()}
+ function step(n){
+  clearTimeout(timer);$('viewers').replaceChildren();$('actions').replaceChildren()
+  if(!ids.length){$('caption').textContent='先在画册里选择开头或快闪';return}
+  i=(n+ids.length)%ids.length;let id=ids[i]
+  $('caption').textContent='成片预排　'+(i+1)+' / '+ids.length+'　'+db[id].name
+  showMedia(txt('section',$('viewers'),''),id)
+  button($('actions'),'← 上一项',()=>step(i-1))
+  let play=button($('actions'),'连续预览',()=>{if(timer){clearTimeout(timer);timer=null;play.textContent='连续预览'}else{play.textContent='暂停轮播';timer=setTimeout(()=>{if(w.open&&i+1<ids.length){step(i+1);playNext()}else{timer=null;play.textContent='连续预览'}},2000)}})
+  function playNext(){if(w.open)$('actions').children[1].click()}
+  timer=null
+  button($('actions'),'下一项 →',()=>step(i+1))
+  button($('actions'),'调整顺序',()=>{w.close();$('plan').click()},true)
+ }
+ step(0)
+}
+
 get('data').then(data=>{
  d=data;db=Object.fromEntries(d.rows.map(x=>[x.id,x]));s={head:[],pool:[],flash:[],excluded:[],edits:{},mode:'选择',...d.state}
  for(let k of ['pool','flash','head','excluded'])s[k]=s[k].filter(id=>db[id])
+ s.candidates=(s.candidates||s.head.slice()).filter(id=>s.pool.includes(id))
+ initAlbum()
  s.checked=false
  const defaults={beauty:d.brief.beauty||'off',tone:d.brief.tone||'original'}
  if(JSON.stringify(s.briefLook)!==JSON.stringify(defaults)){
