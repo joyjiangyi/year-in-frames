@@ -84,15 +84,22 @@ def scan(p):
   x['cat']=next((k for k in mix if any(tag.lower() in (src.name+'/'+rel).lower() for tag in [k,*brief.get('keywords',{}).get(k,[])])),'待分类')
   return x
  except Exception as e:return dict(error=str(e),name=str(p))
-paths=sorted(p for p in src.rglob('*') if not any(word and word.lower() in str(p.relative_to(src)).lower() for word in brief.get('skip',[])) and p.is_file() and not p.is_symlink() and src in p.resolve().parents and p.suffix.lower() in '.jpg .jpeg .png .webp .heic .mov .mp4 .m4v .mkv .avi .webm'.split() and not p.name.startswith('.'))
-with ThreadPoolExecutor(4) as pool:rows=list(pool.map(scan,paths))
-write(work/'errors.json',[x for x in rows if 'error' in x])
-rows=sorted([x for x in rows if 'id' in x],key=lambda x:-x['score'])
-seen=set();db={}
-for x in rows:
- h=x.pop('hash');x['similar']=h in seen;seen.add(h);db[x['id']]=x
-print('可选',len(db),'失败',len(paths)-len(db),flush=True)
-if not db:sys.exit('无可用素材')
+# A local launcher may supply a pre-indexed library without another media scan.
+if 'library' in globals():
+ rows,originals,previews=library
+ db={x['id']:x for x in rows}
+else:
+ paths=sorted(p for p in src.rglob('*') if not any(word and word.lower() in str(p.relative_to(src)).lower() for word in brief.get('skip',[])) and p.is_file() and not p.is_symlink() and src in p.resolve().parents and p.suffix.lower() in '.jpg .jpeg .png .webp .heic .mov .mp4 .m4v .mkv .avi .webm'.split() and not p.name.startswith('.'))
+ with ThreadPoolExecutor(4) as pool:rows=list(pool.map(scan,paths))
+ write(work/'errors.json',[x for x in rows if 'error' in x])
+ rows=sorted([x for x in rows if 'id' in x],key=lambda x:-x['score'])
+ seen=set();db={}
+ for x in rows:
+  h=x.pop('hash');x['similar']=h in seen;seen.add(h);db[x['id']]=x
+ print('可选',len(db),'失败',len(paths)-len(db),flush=True)
+ if not db:sys.exit('无可用素材')
+ originals={i:src/x['name'] for i,x in db.items()}
+ previews={i:work/(i+'.jpg') for i in db}
 state=work/'state.json';lock=threading.Lock();token=secrets.token_hex(20)
 job=None;folder=None
 def save(s,render):
@@ -112,7 +119,7 @@ def save(s,render):
   for k in ('x','y'):
    x[k]=opt.get(k,.5)
    if not 0<=x[k]<=1:raise ValueError('取景超界')
-  x.update(path=str(src/x['name']),range=[a,b],cat=opt.get('cat',x['cat']))
+  x.update(path=str(originals[i]),range=[a,b],cat=opt.get('cat',x['cat']))
   items.append(x)
  write(state,s)
  if render:
@@ -143,14 +150,16 @@ class Handler(BaseHTTPRequestHandler):
   if r=='output' and job and job.poll()==0:return self.reply((folder/'Year.mp4').read_bytes(),'video/mp4')
   if not r or r.split('/')[-1] not in db:return self.send_error(404)
   id=r.split('/')[-1];x=db[id]
-  p=src/x['name']
+  p=originals[id]
   if r.startswith('still/') and x['duration']:
    try:
     t=float(r.split('/')[1]);assert math.isfinite(t) and 0<=t<=x['duration']
     return self.reply(sp.check_output(['ffmpeg','-v','error','-ss',str(t),'-i',p,'-frames:v','1','-vf','scale=420:-2','-f','image2pipe','-vcodec','mjpeg','-']),'image/jpeg')
    except Exception:return self.send_error(400)
-  if r.startswith('thumb/'):return self.reply((work/(id+'.jpg')).read_bytes(),'image/jpeg')
-  p=src/x['name']
+  if r.startswith('thumb/'):
+   try:return self.reply(previews[id].read_bytes(),'image/jpeg')
+   except OSError:return self.send_error(404)
+  p=originals[id]
   if r.startswith('times/') or r.startswith('video/'):
    proxy=work/(id+'.mp4');pts=work/(id+'.pts')
    with lock:
@@ -173,4 +182,6 @@ class Handler(BaseHTTPRequestHandler):
    return
   self.send_error(404)
 server=ThreadingHTTPServer(('127.0.0.1',0),Handler);host='127.0.0.1:'+str(server.server_port)
-print('http://'+host+'/'+token+'/',flush=True);server.serve_forever()
+url='http://'+host+'/'+token+'/'
+if 'on_ready' in globals():on_ready(url)
+print(url,flush=True);server.serve_forever()
