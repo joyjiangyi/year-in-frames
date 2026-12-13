@@ -1,0 +1,15 @@
+*
+!/.gitignore
+!/README.md
+!/SKILL.md
+!/scripts/
+!/references/
+!/examples/
+!/examples/brief.json
+!/references/run.md
+!/scripts/start.py
+!/scripts/panel.html
+!/scripts/cloud.py
+!/scripts/render.py
+!/scripts/timeline.json
+!/scripts/assemble.mjs
