@@ -100,7 +100,7 @@ else:
  if not db:sys.exit('无可用素材')
  originals={i:src/x['name'] for i,x in db.items()}
  previews={i:work/(i+'.jpg') for i in db}
-state=work/'state.json';lock=threading.Lock();token=secrets.token_hex(20)
+state=work/'state.json';lock=threading.Lock();token=globals().get('resume_token') or secrets.token_hex(20)
 job=None;folder=None
 def save(s,render):
  global job,folder
@@ -126,6 +126,59 @@ def save(s,render):
   folder=work/('cut-'+str(time.time_ns()));folder.mkdir()
   write(folder/'job.json',dict(items=items,brief={**brief,**prefs}))
   with open(folder/'run.log','w') as out:job=sp.Popen([sys.executable,base/'render.py',folder],stdout=out,stderr=out)
+def suggest(s):
+ # Preserve manual selections. Only the flash body is ordered by date.
+ blocked=set(s.get('skipped') or [])|set(s.get('excluded') or [])
+ pool=list(dict.fromkeys(k for k in s['pool'] if k in db and k not in blocked))
+ available=set(pool)
+ head,flash=([k for k in s[g] if k in available] for g in ('head','flash'))
+ if len(head)>10 or len(flash)>45 or len(set(head+flash))!=len(head+flash):raise ValueError('请检查已有定稿数量和重复项')
+ intro=set(s.get('candidates',[]))
+ free=available-set(head+flash)
+ if len(free&intro)+len(head)<10:raise ValueError('请先补足 10 张开头候选')
+ if len(free-intro)+len(flash)<45:raise ValueError('请先恢复或补足 45 项快闪候选')
+ detector=cv2.CascadeClassifier(cv2.data.haarcascades+'haarcascade_frontalface_default.xml')
+ feats=[];quality={};faces={};cats={};events={}
+ for k in pool:
+  row=db[k];cats[k]=s.get('edits',{}).get(k,{}).get('cat',row['cat'])
+  events[k]=(row.get('month'),row.get('event'))
+  img=cv2.imread(str(previews[k]))
+  if img is None:raise ValueError('无法读取缩略图，请检查素材是否在线或先排除此项。')
+  img=cv2.resize(img,(max(24,round(200*img.shape[1]/max(img.shape[:2]))),max(24,round(200*img.shape[0]/max(img.shape[:2])))),interpolation=cv2.INTER_AREA)
+  gray=cv2.cvtColor(img,cv2.COLOR_BGR2GRAY)
+  boxes=detector.detectMultiScale(gray,1.12,4,minSize=(14,14))
+  faces[k]=len(boxes)
+  close=any(w*h>gray.size*.28 for x,y,w,h in boxes)
+  quality[k]=min(1,math.log1p(cv2.Laplacian(gray,cv2.CV_64F).var())/8)-abs(gray.mean()-127)/180-.5*close
+  feats.append(cv2.resize(cv2.cvtColor(img,cv2.COLOR_BGR2LAB),(8,8),interpolation=cv2.INTER_AREA).flatten())
+ # Learn visual clusters on this shortlist only.
+ _,labels,_=cv2.kmeans(np.array(feats,np.float32),18,None,(cv2.TERM_CRITERIA_MAX_ITER,16,0),3,cv2.KMEANS_PP_CENTERS)
+ groups=dict(zip(pool,labels.ravel().tolist()))
+ from collections import Counter
+ used=Counter();seen_groups=Counter();seen_events=Counter()
+ def count(k):
+  used[cats[k]]+=1;seen_groups[groups[k]]+=1;seen_events[events[k]]+=1
+ for k in head+flash:count(k)
+ def fill(out,n,is_head):
+  while len(out)<n:
+   def rank(k):
+    c=cats[k]
+    balance=np.clip(mix.get(c,0)*.55-used[c],-1,1) if c in mix else 0
+    score=quality[k]+.65*balance-.55*seen_groups[groups[k]]-.25*seen_events[events[k]]
+    if is_head:score+=.3*bool(faces[k])+.2*(not db[k]['duration'])
+    elif not out:score+=2*min(faces[k],3)+.3*(not db[k]['duration'])
+    elif date(k) not in months:score+=100
+    return score
+   k=max((k for k in pool if k in free and (k in intro)==is_head),key=rank)
+   if not is_head and out:months.add(date(k))
+   out.append(k);free.remove(k);count(k)
+ fill(head,10,True)
+ def date(k):return (db[k]['year'],db[k]['month'])
+ # Prefer a representative from each available month before repeating months.
+ months={date(k) for k in flash[1:]}
+ fill(flash,45,False)
+ flash[1:]=sorted(flash[1:],key=date)
+ return dict(head=head,flash=flash)
 class Handler(BaseHTTPRequestHandler):
  def log_message(self,*a):pass
  def reply(self,b,typ='application/json',code=200):
@@ -135,8 +188,10 @@ class Handler(BaseHTTPRequestHandler):
   return self.path[len(token)+2:] if self.path.startswith('/'+token+'/') and self.headers.get('Host')==host else None
  def do_POST(self):
   try:
-   if self.route() not in ('save','render') or self.headers.get('Origin')!='http://'+host:return self.send_error(403)
-   with lock:save(json.loads(self.rfile.read(min(8000000,int(self.headers['Content-Length'])))),self.route()=='render')
+   if self.route() not in ('save','render','suggest') or self.headers.get('Origin')!='http://'+host:return self.send_error(403)
+   draft=json.loads(self.rfile.read(min(8000000,int(self.headers['Content-Length']))))
+   if self.route()=='suggest':return self.reply(suggest(draft))
+   with lock:save(draft,self.route()=='render')
    self.reply(True)
   except Exception as e:self.reply(str(e),code=400)
  def do_GET(self):
@@ -181,7 +236,7 @@ class Handler(BaseHTTPRequestHandler):
      buf=f.read(min(65536,b-a+1));self.wfile.write(buf);a+=len(buf)
    return
   self.send_error(404)
-server=ThreadingHTTPServer(('127.0.0.1',0),Handler);host='127.0.0.1:'+str(server.server_port)
+server=ThreadingHTTPServer(('127.0.0.1',globals().get('resume_port',0)),Handler);host='127.0.0.1:'+str(server.server_port)
 url='http://'+host+'/'+token+'/'
 if 'on_ready' in globals():on_ready(url)
 print(url,flush=True);server.serve_forever()

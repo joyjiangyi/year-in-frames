@@ -363,19 +363,65 @@ function writePlans(){
 function planText(){return [project.name,...project.sets.map((ids,i)=>partName(i)+'　'+ids.map(id=>db[id].name+' ['+(opt(id).range||db[id].range).join('–')+']').join(' '))].join('\n')}
 function addExport(reducing=false){
  if(project.id!=='v13')return
- let bar=desk.querySelector('.deskBottom .line'),ready=project.sets.every((a,i)=>a.length===project.need[i])
- if(reducing){button(bar,'一键出片',()=>{},false,true).title='确认保留快闪后即可出片';return}
- button(bar,'一键出片',()=>{
-  if(!ready||busy&&$('renderDialog').open)return
+ const bar=desk.querySelector('.deskBottom .line')
+ const auto=reducing||project.sets.some((a,i)=>a.length!==project.need[i])
+ button(bar,auto?'AI 帮我选并出片':'一键出片',async()=>{
+  const dialog=$('renderDialog'),line=$('reviewLine')
   $('lookNote').textContent='色调用于全片，美颜仅用于快闪。手动开启美颜会处理该画面所有人。'
   $('settings').append($('looks'));$('progressArea').append($('message'))
-  let line=$('reviewLine');line.replaceChildren()
-  const label=txt('label',line,'');label.innerHTML='<input type="checkbox"> 已核对 10 张开头、收尾合照、44 项快闪和末镜'
+  line.replaceChildren()
+  dialog.showModal()
+  if(busy)return
+  let proposal
+  if(auto){
+   const status=txt('div',line,'正在本机挑选，保留已选项，跳过已排除项…')
+   try{
+    const r=await fetch('suggest',{method:'POST',body:JSON.stringify(s)})
+    if(!status.isConnected||!dialog.open)return
+    if(!r.ok)throw Error(r.status===400?await r.json():'请重新启动新版选片台')
+    proposal=await r.json()
+   }catch(e){status.textContent=e.message;return}
+   status.textContent='开头 10 张 · 快闪 45 项。初选库不变，关闭可放弃本次建议。'
+   const preview=txt('div',line,'')
+   preview.style.cssText='display:grid;grid-template-columns:repeat(10,1fr);gap:3px;width:100%'
+   for(const [i,k] of proposal.head.concat(proposal.flash).entries()){
+    const im=txt('img',preview,'')
+    im.src='thumb/'+k;im.title=(i<10?'开头 '+(i+1):'快闪 '+(i-9))+' · '+db[k].name
+    im.style.cssText='width:100%;aspect-ratio:1;object-fit:contain;background:#eee'
+    if([10,54].includes(i))im.style.outline='2px solid var(--blue)'
+   }
+   const last=txt('label',line,'末镜　'),select=txt('select',last,'')
+   select.style.maxWidth='240px'
+   select.add(new Option('按时间顺序收尾',''))
+   const chronological=proposal.flash.slice()
+   for(const k of chronological.slice(1))select.add(new Option(db[k].month+' 月 · '+(db[k].code||db[k].name),k))
+   const images=Array.from(preview.children)
+   select.onchange=()=>{
+    const k=select.value
+    proposal.flash=k?[...chronological.filter(id=>id!==k),k]:chronological.slice()
+    proposal.flash.forEach((id,i)=>{
+     const im=images[10+i]
+     im.src='thumb/'+id;im.title='快闪 '+(i+1)+' · '+db[id].name
+    })
+   }
+   txt('small',line,'首行为开头，蓝框为合照位和末镜。快闪按年月顺排。按缩略图、类别与场景挑选，无法判断人物身份。')
+  }
+  function apply(){
+   if(!proposal)return
+   project.sets=[proposal.head,proposal.flash];project.reduceMode=false
+   pendingSlot=-1;section=1;reviewOnly=true;monthFilter=0
+   writePlans();renderPlan(true)
+  }
+  if(auto)button(line,'先看并微调',()=>{apply();dialog.close()})
+  const label=txt('label',line,'');label.innerHTML='<input type="checkbox"> 已核对人物、合照位和末镜'
   s.checked=false
-  let run=button(line,'用 ChatCut 出片',()=>{if(busy||!s.checked)return;busy=true;run.disabled=true;$('message').textContent='正在提交…';save(true)},true,true)
+  let run=button(line,'用 ChatCut 出片',()=>{
+   if(busy||!s.checked)return
+   apply();proposal=null;s.checked=true;busy=true;run.disabled=true
+   $('message').textContent='正在提交…';save(true)
+  },true,true)
   run.id='runCut';label.firstChild.onchange=e=>{s.checked=e.target.checked;run.disabled=busy||!s.checked}
-  $('renderDialog').showModal()
- },true,!ready).title=ready?'核对后交给 ChatCut':'请选满开头 10 项和快闪 45 项'
+ },true)
 }
 $('renderDialog').onclose=()=>{$('desk').querySelector('main').prepend($('looks'));$('desk').querySelector('footer').append($('message'))}
 function deskTop(body){
