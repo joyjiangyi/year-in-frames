@@ -51,6 +51,15 @@ body:has(#finalDesk[open]){overflow:hidden}#finalDesk *{box-sizing:border-box}
 
 #finalDesk{color:#232421;--paper:#f8f6ef}.line{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.dt b{margin:0;font-size:15px}.sample{width:100%;height:100%;max-height:470px;object-fit:cover}.deskBottom .line{flex-wrap:wrap}.dt>div{flex-wrap:wrap}.dc small{max-width:175px}#finalDesk .deskBottom .on{margin-left:auto}#finalDesk .pickArea{margin-bottom:245px}#renderDialog{max-width:650px;padding:24px}#renderDialog select{max-width:100%}#renderDialog .bar{margin:14px 0}#renderDialog #message{max-height:140px}#renderDialog label{font-size:15px}#finalDesk button.on{color:white}#finalDesk .dcGrid{grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr))}
 @media(max-width:700px){#finalDesk .dt{flex-wrap:wrap;gap:5px}#finalDesk button{padding:6px 9px}.deskBottom small{display:none}.planHero{display:block}.sample{height:170px}}
+
+#picks .familyBar,#summary .familyToggle{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#picks .familyBar{margin-top:9px}
+#picks .familyBar button,#summary .familyToggle{border:0;background:none;color:var(--blue);font-size:13px;font-weight:600;padding:4px 0}
+#summary .familyToggle{display:inline-flex;margin-left:14px}
+#picks .familyBar img{width:30px;height:30px;border:2px solid var(--paper);border-radius:7px;object-fit:cover;margin-right:-8px;vertical-align:middle}
+#picks .familyBar img:last-child{margin-right:5px}
+#picks .familyTitle{grid-column:1/-1;display:flex;align-items:center;gap:12px;scroll-margin-top:180px;border-top:1px solid var(--line);padding-top:12px}
+#picks article[data-family]{scroll-margin-top:180px}
 </style>
 <header id="top"><strong id="brand"><i></i>年映　 <small id="stamp"></small></strong><nav id="modes"><button class="on" id="travel">A　旅行画册</button><button id="duo">B　双屏对比</button><button id="roll">C　成片预排</button></nav><button class="on" id="plan">模板定稿 →</button></header>
 <div id="album"><aside id="rail"><div id="year"></div><select id="period" aria-label="浏览月份"></select><div id="months"></div><small>我的选择</small><div id="links"></div></aside>
@@ -217,8 +226,19 @@ function initAlbum(){
  $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(dump());$('albumSync').textContent='清单已复制'}catch{$('albumSync').textContent='请点下载'}}
  $('download').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dump()],{type:'application/json'}));a.download='年映-初选.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 }
+let flatView=false,openFamily=null
+function albumStacks(rows,pool){
+ const groups=new Map()
+ for(const r of rows){
+  const key=r.family==null?'single/'+r.id:dateKey(r)+'/'+r.family
+  if(!groups.has(key))groups.set(key,[])
+  groups.get(key).push(r)
+ }
+ for(const group of groups.values())group.sort((a,b)=>Number(pool.has(b.id))-Number(pool.has(a.id))||(a.rank||0)-(b.rank||0))
+ return [...groups]
+}
 function browse(k,t='全年相册',event=''){
- period=k;eventName=event;tab=t;pageSize=60
+ openFamily=null;period=k;eventName=event;tab=t;pageSize=60
  $('search').value='';$('kind').selectedIndex=0;$('searchBar').hidden=true;go('album');window.scrollTo(0,0)
 }
 function albumDraw(){
@@ -235,7 +255,7 @@ function albumDraw(){
  let rows=d.rows.filter(r=>(!period||dateKey(r)===period)&&(!eventName||r.event===eventName)&&
    (tab==='已排除'?excluded.has(r.id):!excluded.has(r.id))&&
    (tab!=='我的已选'||pool.has(r.id))&&(tab!=='开头候选'||head.has(r.id))&&
-   (tab!=='视频'||r.duration)&&(tab!=='照片与 Live'||!r.duration)&&(tab!=='推荐'||!r.similar)&&
+   (tab!=='视频'||r.duration&&r.kind!=='Live')&&(tab!=='照片与 Live'||!r.duration||r.kind==='Live')&&(tab!=='推荐'||!r.similar)&&
    (!$('kind').selectedIndex||cat(r.id)===$('kind').value)&&(!query||(r.name+' '+r.event).toLowerCase().includes(query)))
  visible=rows.map(r=>r.id)
  let hero=$('hero');hero.hidden=!home
@@ -252,7 +272,15 @@ function albumDraw(){
  button($('tabs'),'筛选 ＋',()=>{$('searchBar').hidden=!$('searchBar').hidden;if(!$('searchBar').hidden)$('search').focus()})
  if(eventName)button($('tabs'),'← 返回分组',()=>browse(period))
  let summary=$('summary');summary.textContent=(eventName||tab)+'　'+rows.length+' 项'
- $('expand').hidden=home||rows.length<=pageSize
+ const eligible=!home&&!['我的已选','开头候选','已排除'].includes(tab)
+ const stacks=eligible?albumStacks(rows,pool):[]
+ const grouped=eligible&&!flatView
+ const cards=grouped?stacks:rows.map(r=>[null,[r]])
+ if(eligible&&stacks.length<rows.length){
+  if(grouped)summary.append('　·　合并后 '+cards.length+' 张卡片')
+  button(summary,flatView?'合并相似':'逐项看',()=>{flatView=!flatView;openFamily=null;albumDraw()}).className='familyToggle'
+ }
+ $('expand').hidden=home||cards.length<=pageSize
  if(!rows.length)txt('p',$('events'),'当前没有匹配的素材')
  if(home){
   let groups=new Map()
@@ -262,16 +290,29 @@ function albumDraw(){
    txt('h2',$('events'),pretty(k));let section=txt('section',$('events'),'')
    for(let [name,group] of groups.get(k)){
     total++;let card=button(section,'',()=>browse(k,'全部',name));card.className='event'
-    let wall=txt('div',card,'');for(let r of group.slice(0,3))picture(wall,r.id)
-    txt('strong',card,name);let n=group.filter(x=>x.duration).length;txt('small',card,(group.length-n)+' 张照片 · '+n+' 条视频　↗')
+    let wall=txt('div',card,'');for(let [,a] of albumStacks(group,pool).slice(0,3))picture(wall,a[0].id)
+    txt('strong',card,name);let n=group.filter(x=>x.duration&&x.kind!=='Live').length;txt('small',card,(group.length-n)+' 张照片与 Live · '+n+' 条视频　↗')
    }
   }
   summary.textContent=total+' 组　 /　 '+rows.length+' 项　　选一组开始，或点「全部」查看每一项。'
- }else for(let r of rows.slice(0,pageSize)){
+ }else for(const [key,family] of cards.slice(0,pageSize)){
+  const many=family.length>1,expanded=many&&key===openFamily
+  const toggle=()=>{
+   openFamily=expanded?null:key;albumDraw()
+   Array.from($('picks').children).find(x=>x.dataset.family===key)?.scrollIntoView({block:'start'})
+  }
+  const paired=()=>{const ids=family.map(r=>r.id);comp=ids.slice(0,2);compare(ids)}
+  const title='同组 '+family.length+' 项'
+  if(expanded){
+   let head=txt('section',$('picks'),'');head.className='familyTitle';head.dataset.family=key
+   txt('strong',head,title);button(head,'并排看',paired);button(head,'收起',toggle)
+  }
+  for(let r of expanded?family:[family[0]]){
   let id=r.id,el=txt('article',$('picks'),''),img=picture(el,id)
+  if(many)el.dataset.family=key
   img.className='pic'+(pool.has(id)?' chosen':'');img.onclick=()=>edit(r)
   txt('div',el,r.name).title=r.name;let range=opt(id).range||r.range
-  txt('small',el,r.duration?'▶ '+range.map(x=>x.toFixed(2)).join(' – ')+' 秒':'照片')
+  txt('small',el,r.duration?(r.kind==='Live'?'Live · ':'▶ ')+range.map(x=>x.toFixed(2)).join(' – ')+' 秒':'照片')
   let bar=txt('div',el,'');bar.className='bar'
   for(let [k,label] of [['head','开头'],['flash','快闪'],['excluded',excluded.has(id)?'恢复':'排除']]){
    let on=k==='head'?head.has(id):k==='flash'?pool.has(id)&&!head.has(id):excluded.has(id)
@@ -279,6 +320,14 @@ function albumDraw(){
   }
   button(bar,comp.includes(id)?'已暂存':'对比',()=>{comp=comp.includes(id)?comp.filter(x=>x!==id):[...comp,id].slice(-2);if(comp.length===2)compare();albumDraw()},comp.includes(id))
   button(bar,'设为头图',()=>{s.cover=coverId=id;save();browse('')})
+  if(many&&!expanded){
+   const tools=txt('div',el,'');tools.className='familyBar'
+   const more=button(tools,'',toggle)
+   for(const other of family.slice(1,4))picture(more,other.id)
+   more.append(title+' · 展开');button(tools,'并排看 ↗',paired)
+  }
+  }
+  if(expanded){const end=txt('section',$('picks'),'');end.className='familyTitle';button(end,'收起本组',toggle)}
  }
  $('stats').textContent='开头 '+first.length+'　快闪 '+rest.length
  for(let id of [...first,...rest].slice(0,100))picture(button($('reel'),'',()=>edit(db[id])),id)
@@ -298,19 +347,19 @@ function showMedia(parent,id){
  get('times/'+id).then(()=>{if(!v.isConnected)return;v.dataset.start=range[0];v.onloadedmetadata=()=>{v.currentTime=range[0];v.play().catch(()=>{})};v.ontimeupdate=()=>{if(v.currentTime>=range[1])v.currentTime=range[0]};v.src='video/'+id}).catch(()=>{if(v.isConnected)txt('small',parent,'无法载入视频，请检查原片')})
  return v
 }
-function compare(){
- const ids=[...new Set([...comp,...visible,...s.pool,...d.rows.map(r=>r.id)])]
+function compare(group){
+ const ids=group||[...new Set([...comp,...visible,...s.pool,...d.rows.map(r=>r.id)])]
  let w=$('screen');if(!w.open)w.showModal()
  $('caption').textContent='双屏对比';$('viewers').replaceChildren();$('actions').replaceChildren()
- comp=ids.slice(0,2)
+ if(!group)comp=ids.slice(0,2)
  comp.forEach((id,i)=>{
   let panel=txt('section',$('viewers'),''),field=txt('select',panel,'')
   for(let x of ids)field.add(new Option(db[x].name,x))
-  field.value=id;field.onchange=()=>{if(field.value===id)return;if(comp.includes(field.value))comp.reverse();else comp[i]=field.value;compare()}
-  showMedia(panel,id)
-  for(let [k,label] of [['head','开头'],['flash','快闪'],['excluded','排除']])button(panel,label,()=>{choose(id,k);compare()},k==='head'?s.candidates.includes(id):k==='flash'?s.pool.includes(id)&&!s.candidates.includes(id):s.excluded.includes(id))
+  field.value=id;field.onchange=()=>{if(field.value===id)return;if(comp.includes(field.value))comp.reverse();else comp[i]=field.value;compare(group)}
+  if(group&&db[id].kind==='Live')picture(panel,id);else showMedia(panel,id)
+  for(let [k,label] of [['head','开头'],['flash','快闪'],['excluded','排除']])button(panel,label,()=>{choose(id,k);compare(group)},k==='head'?s.candidates.includes(id):k==='flash'?s.pool.includes(id)&&!s.candidates.includes(id):s.excluded.includes(id))
  })
- button($('actions'),'同步播放',()=>{for(let v of $('viewers').querySelectorAll('video')){if(v.readyState){v.currentTime=Number(v.dataset.start);v.play().catch(()=>{})}}})
+ if($('viewers').querySelector('video'))button($('actions'),'同步播放',()=>{for(let v of $('viewers').querySelectorAll('video')){if(v.readyState){v.currentTime=Number(v.dataset.start);v.play().catch(()=>{})}}})
  button($('actions'),'清空对比',()=>{comp=[];w.close();draw()})
 }
 function preview(){

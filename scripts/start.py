@@ -93,9 +93,21 @@ else:
  with ThreadPoolExecutor(4) as pool:rows=list(pool.map(scan,paths))
  write(work/'errors.json',[x for x in rows if 'error' in x])
  rows=sorted([x for x in rows if 'id' in x],key=lambda x:-x['score'])
- seen=set();db={}
+ # Compare only within the same event, month and media type. Keep every original.
+ families={};db={}
  for x in rows:
-  h=x.pop('hash');x['similar']=h in seen;seen.add(h);db[x['id']]=x
+  h=int(x.pop('hash'),2)
+  key=(x['year'],x['month'],x['event'],bool(x['duration']))
+  groups=families.setdefault(key,[])
+  match=None
+  if 4<=h.bit_count()<=60:
+   match=min(((distance,g) for g in groups if (distance:=(h^g[0]).bit_count())<=10),key=lambda pair:pair[0],default=None)
+  if match:
+   group=match[1];group[2]+=1
+   x.update(family=group[1],rank=group[2])
+  else:
+   groups.append([h,x['id'],0]);x.update(family=x['id'],rank=0)
+  x['similar']=bool(match);db[x['id']]=x
  print('可选',len(db),'失败',len(paths)-len(db),flush=True)
  if not db:sys.exit('无可用素材')
  originals={i:src/x['name'] for i,x in db.items()}
