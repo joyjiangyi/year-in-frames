@@ -9,10 +9,11 @@
 目前已在 macOS 上验证。需要能读写本地文件、执行命令的 AI 助手，例如 Codex 或 Claude Code。
 
 1. 从 [ChatCut 官网](https://chatcut.io/zh) 安装并打开桌面版，按提示完成首次设置。年映默认用它创建可编辑工程和导出视频。
-2. 下载上面的 ZIP 并解压，在助手里打开解压后的文件夹，确认能看到 `SKILL.md` 和 `scripts`。
-3. 把下面这段话发给助手。首次安装完成后，后续项目可以直接从下一节开始。
+2. 把下面这段话发给助手，它会自己下载年映并装好环境。首次安装完成后，后续项目可以直接从下一节开始。
 
-> 请读取当前目录的 SKILL.md 和 references/run.md。帮我准备年映的独立 Python 环境，检查 Node.js、FFmpeg 和 ChatCut 桌面连接。把项目文件放在素材库和 Skill 目录以外。先问我想怎么回顾这一年，等我确认方向，再生成配置并启动本地选片台。
+> 请从 https://github.com/joyjiangyi/year-in-frames 下载年映 Skill，读取其中的 SKILL.md 和 references/run.md。帮我准备年映的独立 Python 环境，检查 Node.js、FFmpeg 和 ChatCut 桌面连接。把项目文件放在素材库和 Skill 目录以外。先问我想怎么回顾这一年，等我确认方向，再生成配置并启动本地选片台。
+
+助手无法联网下载时，可以手动下载上面的 ZIP 并解压，在助手里打开解压后的文件夹（能看到 `SKILL.md` 和 `scripts`），把这段话开头改成「请读取当前目录的 SKILL.md 和 references/run.md」，其余照发。
 
 ## 每次怎么用
 
